@@ -3,77 +3,70 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>视频列表</title>
+<title>视频</title>
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;padding:32px 24px 56px;background:#0f1115;color:#e8eaed;
-       font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
-  header{max-width:1400px;margin:0 auto 28px}
-  h1{margin:0 0 6px;font-size:24px;font-weight:600;letter-spacing:.5px}
-  .sub{color:#8b93a1;font-size:13px}
-  .grid{max-width:1400px;margin:0 auto;display:grid;
-        grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px}
-  .card{background:#171a21;border:1px solid #262b36;border-radius:14px;overflow:hidden;
-        transition:border-color .2s,transform .2s}
-  .card:hover{border-color:#3b4a6b;transform:translateY(-2px)}
-  video{width:100%;display:block;background:#000;aspect-ratio:16/9}
-  .meta{padding:12px 14px 14px}
-  .name{font-size:14px;line-height:1.5;word-break:break-all;margin-bottom:6px}
-  .info{display:flex;justify-content:space-between;gap:8px;color:#8b93a1;font-size:12px}
-  .empty{color:#8b93a1;line-height:1.9;max-width:640px;margin:0 auto;text-align:center}
-  code{background:#1d222c;padding:2px 6px;border-radius:5px;font-size:12px}
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  video {
+    width: 100vw; height: 100vh;
+    object-fit: contain;
+    display: block;
+    background: #000;
+    outline: none;
+  }
+  #hint {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    padding: 9px 18px; border-radius: 999px;
+    background: rgba(0,0,0,.62); color: #fff; font-size: 14px;
+    font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+    pointer-events: none; transition: opacity .6s; white-space: nowrap;
+  }
+  #hint.hide { opacity: 0; }
+  #replay {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    width: 88px; height: 88px; border: none; border-radius: 50%;
+    background: rgba(255,255,255,.16); color: #fff;
+    font-size: 34px; line-height: 88px; text-align: center;
+    cursor: pointer; display: none;
+  }
+  #replay.show { display: block; }
 </style>
 </head>
 <body>
-<header>
-  <h1>视频列表</h1>
-  <div class="sub" id="sub"></div>
-</header>
-<div id="list" class="grid"></div>
+<video id="v" src="A.mp4" autoplay muted loop playsinline preload="auto" controls></video>
+<div id="hint">点击画面开启声音</div>
+<button id="replay" title="重新播放">&#9654;</button>
 
 <script>
-  const videos = [
-      { name: "书籍分享.mp4", src: "%E4%B9%A6%E7%B1%8D%E5%88%86%E4%BA%AB.mp4", size: "3.5 MB", date: "2026-12-29" }
-  ];
+  const v = document.getElementById('v');
+  const hint = document.getElementById('hint');
+  const replay = document.getElementById('replay');
 
-  const list = document.getElementById('list');
-  document.getElementById('sub').textContent = videos.length
-    ? 共  个视频
-    : '';
+  // 浏览器只允许静音自动播放：先静音开播，用户点一下再开声音
+  v.play().catch(() => { hint.textContent = '点击画面开始播放'; });
 
-  if (!videos.length) {
-    list.outerHTML = '<p class="empty">这个文件夹里还没有视频。<br>放入视频后，运行一次 <code>更新视频列表.ps1</code> 就会刷新本页。</p>';
-  } else {
-    videos.forEach(v => {
-      const card = document.createElement('div');
-      card.className = 'card';
-
-      const video = document.createElement('video');
-      video.controls = true;
-      video.preload = 'metadata';
-      video.playsInline = true;
-      video.src = v.src;
-
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-
-      const name = document.createElement('div');
-      name.className = 'name';
-      name.textContent = v.name;
-
-      const info = document.createElement('div');
-      info.className = 'info';
-      const size = document.createElement('span');
-      size.textContent = v.size;
-      const date = document.createElement('span');
-      date.textContent = v.date;
-      info.append(size, date);
-
-      meta.append(name, info);
-      card.append(video, meta);
-      list.append(card);
-    });
+  function unmute() {
+    if (v.muted) { v.muted = false; hint.classList.add('hide'); }
+    if (v.paused) v.play();
   }
+
+  document.addEventListener('pointerdown', unmute);
+  v.addEventListener('play', () => hint.classList.add('hide'), { once: true });
+  setTimeout(() => hint.classList.add('hide'), 6000);
+
+  v.addEventListener('ended', () => replay.classList.add('show'));
+  replay.addEventListener('click', e => {
+    e.stopPropagation();
+    replay.classList.remove('show');
+    v.currentTime = 0;
+    v.play();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      v.paused ? v.play() : v.pause();
+    }
+  });
 </script>
 </body>
 </html>
